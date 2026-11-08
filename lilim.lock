@@ -1,0 +1,14 @@
+# Written by lilim: what it last generated, so it can spot hand edits. Commit this file.
+
+[managed]
+".clang-format" = "sha256:5f2283f21f26084f64b04783d761a526c4c45fbe65edc3181c0c72b1ae4ccb25"
+".clang-tidy" = "sha256:2a17f4addb7d6c75068164db4649be318667ebef09e9162599b6f13a1fc0692c"
+".gitlab-ci.yml" = "sha256:39e7e52e51021618fbb004713c92c9d2961fc353bcdf74beec877dd3a45bea1a"
+"CMakePresets.json" = "sha256:dbe583ec104cdc203f7786406f71692828af2c9bf4c7298e496a60dd5c6d0bd1"
+"cmake/Config.cmake.in" = "sha256:04976d514ed563be8dafdc4840bd510e8257b302da8d9f532a4986d91ec0a802"
+"cmake/Dependencies.cmake" = "sha256:7ef53fdc6e296609eeda41fcb8c603ce8d724e8c7dd4bbc2a7962fe8fd1cad5f"
+"cmake/Warnings.cmake" = "sha256:85afbc69775f0186535d4b6aa33078837d2f480b56a0ba0b1ce99233c4e0410b"
+"cmake/conan_provider.cmake" = "sha256:63caaf42c06620d4f6139a0e17b3442738570fb9b123585ba8247afc322f8789"
+"cmake/lilim-begin.cmake" = "sha256:afad81cbbd1536f7f1f18f2c57715d994d2b6135df7d9836c2449692ffaca972"
+"cmake/lilim-end.cmake" = "sha256:74f1e486415a9e020cb233f9f40b3a344171738e78de2a314cb419202217a9f8"
+"conanfile.py" = "sha256:c351ee66abb646010563ac55a44916da1a4e197fa446b3bff6fdc2c6265649b3"

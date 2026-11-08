@@ -1,0 +1,32 @@
+# lilim project manifest — `lilim add` / `lilim remove` edit this and
+# regenerate the files lilim manages. Edit by hand if you like, then run `lilim sync`.
+# Comments are not kept when lilim saves this file.
+
+manifest_version = 1
+name = "json_encoder_cpp"
+description = "encode json into binary for fast reads"
+namespace = "json_encoder_cpp"
+kind = "lib"
+lib_type = "shared"
+cxx_standard = 20
+license = "apache-2.0"
+author = "Once-1296"
+package_manager = "conan"
+tests = "none"
+lilim_version = "v1.1.0"
+
+[extras]
+  format = true
+  tidy = true
+  pre_commit = false
+  sanitizers = false
+  coverage = false
+  bench = false
+  docs = false
+  packaging = false
+  release = false
+  devcontainer = false
+
+[ci]
+  providers = ["gitlab"]
+  targets = ["linux-gcc", "linux-clang", "windows-msvc"]

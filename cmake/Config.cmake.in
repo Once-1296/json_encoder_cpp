@@ -1,0 +1,7 @@
+# Managed by lilim. Package config for find_package(json_encoder_cpp).
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+include("${CMAKE_CURRENT_LIST_DIR}/json_encoder_cppTargets.cmake")
+check_required_components(json_encoder_cpp)
