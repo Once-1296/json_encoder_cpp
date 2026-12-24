@@ -11,6 +11,7 @@ variables:
 .build: &build
   - cmake --preset release
   - cmake --build --preset release
+  - ctest --preset release
 
 .cache: &cache
   key: "$CI_JOB_NAME"
@@ -48,6 +49,7 @@ windows-msvc:
   script:
     - cmake --preset release
     - cmake --build --preset release
+    - ctest --preset release
 
 format:
   stage: check

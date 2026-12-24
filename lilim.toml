@@ -12,8 +12,8 @@ cxx_standard = 20
 license = "apache-2.0"
 author = "Once-1296"
 package_manager = "conan"
-tests = "none"
-lilim_version = "v1.1.0"
+tests = "catch2"
+lilim_version = "v1.4.0"
 
 [extras]
   format = true
@@ -30,3 +30,35 @@ lilim_version = "v1.1.0"
 [ci]
   providers = ["gitlab"]
   targets = ["linux-gcc", "linux-clang", "windows-msvc"]
+
+[[dependency]]
+  name = "nlohmann_json"
+  version = "3.12.0"
+  conan = "nlohmann_json"
+  vcpkg = "nlohmann-json"
+  package = "nlohmann_json"
+  targets = ["nlohmann_json::nlohmann_json"]
+
+[[dependency]]
+  name = "simdjson"
+  version = "5.5.0"
+  conan = "simdjson"
+  vcpkg = "simdjson"
+  package = "simdjson"
+  targets = ["simdjson::simdjson"]
+
+[[dependency]]
+  name = "zstd"
+  version = "1.6.0"
+  conan = "zstd"
+  vcpkg = "zstd"
+  package = "zstd"
+  targets = ["zstd::libzstd_static"]
+
+[[dependency]]
+  name = "libdeflate"
+  version = "1.27"
+  conan = "libdeflate"
+  vcpkg = "libdeflate"
+  package = "libdeflate"
+  targets = ["libdeflate::libdeflate_static"]
