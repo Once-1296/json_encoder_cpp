@@ -1,12 +1,7 @@
 #pragma once
+// Umbrella header for the json_encoder_cpp library.
 
-#include "json_encoder_cpp/export.hpp"
-
-#include <string>
-
-namespace json_encoder_cpp {
-
-/// Returns a greeting for `name`.
-JSON_ENCODER_CPP_EXPORT std::string greet(const std::string& name);
-
-} // namespace json_encoder_cpp
+#include "json_encoder_cpp/chunk.hpp"
+#include "json_encoder_cpp/encoder.hpp"
+#include "json_encoder_cpp/segment.hpp"
+#include "json_encoder_cpp/util.hpp"

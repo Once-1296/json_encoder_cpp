@@ -9,8 +9,20 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(cmake/lilim-begin.cmake)   # managed by lilim: C++ standard, warnings, dependencies
 
-add_library(json_encoder_cpp SHARED src/json_encoder_cpp.cpp)
+add_library(json_encoder_cpp SHARED
+    src/chunk.cpp
+    src/encoder.cpp
+    src/segment.cpp
+    src/tables.cpp
+    src/util.cpp)
 add_library(json_encoder_cpp::json_encoder_cpp ALIAS json_encoder_cpp)
+
+# simdjson On-Demand picks its SIMD kernel at *compile* time: without -march it
+# falls back to the scalar "fallback" kernel. Turn this off for portable binaries.
+option(JSON_ENCODER_CPP_NATIVE "Build with -march=native (On-Demand SIMD kernels)" ON)
+if(JSON_ENCODER_CPP_NATIVE AND NOT MSVC)
+    target_compile_options(json_encoder_cpp PRIVATE -march=native)
+endif()
 target_include_directories(json_encoder_cpp PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
@@ -50,6 +62,11 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/json_encoder_cppConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/json_encoder_cppConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/json_encoder_cpp)
+
+# The pipeline's encoder (same CLI as orchestrator_py/polyglot/pyencoder.py)
+add_executable(json_encoder_cli apps/json_encoder_cli.cpp)
+target_link_libraries(json_encoder_cli PRIVATE json_encoder_cpp::json_encoder_cpp)
+lilim_set_warnings(json_encoder_cli)
 
 # Example program using the library
 add_executable(json_encoder_cpp-example examples/main.cpp)
