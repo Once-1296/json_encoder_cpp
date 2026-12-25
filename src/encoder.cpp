@@ -156,7 +156,7 @@ ChunkResult encode_chunk(const fs::path& chunk, const fs::path& segments_root, s
         return res;
     }
 
-    GenericTable t;
+    GenericTable t(opts.zstd_level);
     const std::size_t batch = opts.batch_rows ? opts.batch_rows : kGenericBatch;
     auto flush = [&] {
         const TsRange ts = t.ts();

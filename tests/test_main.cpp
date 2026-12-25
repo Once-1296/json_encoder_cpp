@@ -5,6 +5,7 @@
 #include <libdeflate.h>
 
 #include <cstring>
+#include <format>
 #include <fstream>
 #include <string>
 
@@ -199,9 +200,33 @@ TEST_CASE("generic profile flattens like pyencoder")
     CHECK(si.cols.at(2).first == "_fetched_at");
     CHECK(dtype_of(si, "properties.mag") == static_cast<int>(DType::F64));
     CHECK(dtype_of(si, "properties.place") == static_cast<int>(DType::DICT));
-    CHECK(dtype_of(si, "properties.alert") == static_cast<int>(DType::STR)); // all-null
+    CHECK(dtype_of(si, "properties.alert") == -1); // all-null: spilled, and nothing to spill
+    CHECK(dtype_of(si, "_extra") == -1);
     CHECK(dtype_of(si, "geometry.coordinates.1") == static_cast<int>(DType::F64));
     CHECK(dtype_of(si, "id") == static_cast<int>(DType::STR)); // 2 distinct of 2: not ≤ 50%
+}
+
+TEST_CASE("generic profile spills columns in < 5% of rows into _extra")
+{
+    TempDir t;
+    const fs::path chunk = t.path / "staging" / "js" / "0001-live.jsonl";
+    std::string lines;
+    for (int i = 0; i < 40; ++i) { // "reply" appears in 1 of 40 rows (2.5%), "kind" in all
+        lines += std::format(R"({{"src":"js","key":"{}","fetched_at_ns":{},"payload":{{"kind":"commit","n":{}{}}}}})", i,
+                             i + 1, i, i == 7 ? R"(,"reply":{"uri":"at://x","depth":2})" : "");
+        lines += '\n';
+    }
+    write_file(chunk, lines);
+    const ChunkResult r = encode_chunk(chunk, t.path / "seg", 0, Options{}, nullptr);
+    REQUIRE(r.rows == 40);
+    const SegInfo si = inspect(r.segments.at(0));
+    CHECK(dtype_of(si, "kind") == static_cast<int>(DType::DICT));
+    CHECK(dtype_of(si, "n") == static_cast<int>(DType::I64));
+    CHECK(dtype_of(si, "reply.uri") == -1);
+    CHECK(dtype_of(si, "reply.depth") == -1);
+    CHECK(dtype_of(si, "_extra") == static_cast<int>(DType::STR));
+    CHECK(si.cols.back().first == "_extra");
+    // The row-level JSON is checked byte for byte against pyencoder in test_cpp_compat.py.
 }
 
 TEST_CASE("live chunks drop byte-identical replays, never distinct events")

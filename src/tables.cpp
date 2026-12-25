@@ -178,13 +178,32 @@ void append_py_float(std::string& out, double d)
     }
 }
 
+bool is_standard(std::string_view name)
+{
+    return name == "_src" || name == "_key" || name == "_fetched_at";
+}
+
 } // namespace
+
+void GenericTable::append_json(std::string& out, const Col& c, const Cell& cell)
+{
+    switch (cell.kind) {
+    case Str: append_json_string(out, std::string_view(c.arena).substr(cell.v, cell.len)); break; // lists too
+    case Json: out += std::string_view(c.arena).substr(cell.v, cell.len); break; // integers beyond i64
+    case Bool: out += cell.v ? "true" : "false"; break;
+    case Int: out += std::to_string(static_cast<std::int64_t>(cell.v)); break;
+    case Double: append_py_float(out, std::bit_cast<double>(cell.v)); break;
+    default: out += "null";
+    }
+}
 
 std::vector<Column> GenericTable::finish()
 {
     std::vector<Column> out;
     out.reserve(cols_.size());
     const std::size_t n = rows_;
+    std::vector<const Col*> spill;
+    const bool can_spill = !index_.contains("_extra"); // a payload's own `_extra` field wins
     for (Col& c : cols_) {
         c.cells.resize(n);
         unsigned mask = 0;
@@ -192,6 +211,10 @@ std::vector<Column> GenericTable::finish()
         for (const Cell& cell : c.cells) {
             mask |= cell.kind;
             present += cell.kind != Null;
+        }
+        if (can_spill && present * kSpillRatio < n && !is_standard(c.name)) {
+            spill.push_back(&c); // sparse: stored at full width it would be mostly null slots
+            continue;
         }
         auto str_of = [&c](const Cell& cell) { return std::string_view(c.arena).substr(cell.v, cell.len); };
 
@@ -264,6 +287,35 @@ std::vector<Column> GenericTable::finish()
                 }
             }
             out.push_back(b.finish(c.name));
+        }
+    }
+    if (!spill.empty()) {
+        // `_extra`: per row, a JSON object of its non-null sparse fields in column order.
+        StrBuilder b(zstd_level_);
+        std::string obj;
+        bool any = false;
+        for (std::size_t r = 0; r < n; ++r) {
+            obj.clear();
+            for (const Col* c : spill) {
+                const Cell& cell = c->cells[r];
+                if (cell.kind == Null) {
+                    continue;
+                }
+                obj += obj.empty() ? '{' : ',';
+                append_json_string(obj, c->name);
+                obj += ':';
+                append_json(obj, *c, cell);
+            }
+            if (obj.empty()) {
+                b.push_null();
+            } else {
+                obj += '}';
+                b.push(obj);
+                any = true;
+            }
+        }
+        if (any) { // spilled columns that were all-null just vanish
+            out.push_back(b.finish("_extra"));
         }
     }
     cols_.clear();

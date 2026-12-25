@@ -1,8 +1,9 @@
 #pragma once
 // Row accumulators: each turns envelopes into one segment's worth of Columns.
 //
-//  * GenericTable    : full flatten + per-segment type inference. Mirrors
-//                      orchestrator_py/polyglot/pyencoder.py rule for rule.
+//  * GenericTable    : full flatten + per-segment type inference, sparse columns
+//                      spilled to `_extra`. Mirrors orchestrator_py/polyglot/pyencoder.py
+//                      rule for rule.
 //  * GhArchiveTable  : the hybrid GH Archive layout (contracts/FORMAT.md):
 //                      typed common columns, hot per-type fields, zstd payload.
 
@@ -34,13 +35,19 @@ struct TsRange {
 
 class GenericTable {
 public:
+    /// zstd level for the `_extra` blob (0 = raw).
+    explicit GenericTable(int zstd_level = 0) : zstd_level_(zstd_level) {}
+
     /// Adds the row(s) for one envelope: one per GeoJSON feature, otherwise one.
     void add_envelope(std::string_view src, std::string_view key, std::int64_t fetched_ns,
                       simdjson::dom::element payload);
     [[nodiscard]] std::size_t rows() const { return rows_; }
     [[nodiscard]] const TsRange& ts() const { return ts_; }
     /// Infers each column's dtype, emits Columns, and resets for the next segment.
+    /// Columns present in < 1/kSpillRatio of rows are folded into one `_extra` column.
     std::vector<Column> finish();
+
+    static constexpr std::size_t kSpillRatio = 20;
 
 private:
     enum Kind : std::uint8_t { Null = 0, Bool = 1, Int = 2, Double = 4, Str = 8, Json = 16 };
@@ -63,12 +70,15 @@ private:
     void put_str(std::string_view name, std::string_view s, Kind kind = Str);
     void flatten(simdjson::dom::element v, std::string& path);
     void add_row(std::string_view src, std::string_view key, std::int64_t fetched_ns, simdjson::dom::element item);
+    /// Appends one cell as JSON text, spelled like Python's json.dumps.
+    static void append_json(std::string& out, const Col& c, const Cell& cell);
 
     std::vector<Col> cols_;
     std::unordered_map<std::string, std::size_t, Hash, std::equal_to<>> index_;
     std::size_t rows_ = 0;
     TsRange ts_;
     std::string scratch_;
+    int zstd_level_ = 0;
 };
 
 class GhArchiveTable {
