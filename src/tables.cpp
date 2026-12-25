@@ -231,6 +231,8 @@ std::vector<Column> GenericTable::finish()
             continue;
         }
         auto str_of = [&c](const Cell& cell) { return std::string_view(c.arena).substr(cell.v, cell.len); };
+        // The arena holds every string/JSON cell's bytes, so its size is the column's text volume.
+        const int str_level = c.arena.size() >= kZstdMinBytes ? zstd_level_ : 0;
 
         if (c.name == "_fetched_at") {
             TsBuilder b;
@@ -276,14 +278,14 @@ std::vector<Column> GenericTable::finish()
                 }
                 out.push_back(b.finish(c.name));
             } else {
-                StrBuilder b;
+                StrBuilder b(str_level);
                 for (const Cell& cell : c.cells) {
                     cell.kind == Null ? b.push_null() : b.push(str_of(cell));
                 }
                 out.push_back(b.finish(c.name));
             }
         } else { // all-null or mixed: STR, with non-strings as JSON text
-            StrBuilder b;
+            StrBuilder b(str_level);
             std::string tmp;
             for (const Cell& cell : c.cells) {
                 switch (cell.kind) {

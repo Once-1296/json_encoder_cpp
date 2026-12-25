@@ -236,6 +236,35 @@ TEST_CASE("generic profile spills columns in < 5% of rows into _extra")
     // The row-level JSON is checked byte for byte against pyencoder in test_cpp_compat.py.
 }
 
+TEST_CASE("generic STR columns with >= 4 KB of text are zstd, smaller ones raw")
+{
+    TempDir t;
+    const fs::path chunk = t.path / "staging" / "wm" / "0001-live.jsonl";
+    std::string lines;
+    for (int i = 0; i < 40;
+         ++i) { // "comment": 40 distinct ~150-byte strings (STR, 6 KB); "tag": short (STR, < 4 KB)
+        lines += std::format(
+            R"({{"src":"wm","key":"{}","fetched_at_ns":{},"payload":{{"comment":"{} {}","tag":"t{}"}}}})", i,
+            i + 1, i, std::string(150, 'x'), i);
+        lines += '\n';
+    }
+    write_file(chunk, lines);
+    const ChunkResult r = encode_chunk(chunk, t.path / "seg", 0, Options{}, nullptr);
+    const std::string b = read_file(r.segments.at(0));
+    auto encoding_of = [&](const std::string& name) {
+        for (std::uint32_t i = 0; i < at<std::uint32_t>(b, 12); ++i) {
+            const std::size_t d = 64 + 96 * i;
+            if (std::string(b.data() + d) == name) {
+                return static_cast<int>(static_cast<unsigned char>(b[d + 41]));
+            }
+        }
+        return -1;
+    };
+    CHECK(dtype_of(inspect(r.segments.at(0)), "comment") == static_cast<int>(DType::STR));
+    CHECK(encoding_of("comment") == 1); // zstd
+    CHECK(encoding_of("tag") == 0);     // raw: too little text to be worth a frame
+}
+
 TEST_CASE("live chunks drop byte-identical replays, never distinct events")
 {
     TempDir t;

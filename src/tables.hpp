@@ -62,6 +62,9 @@ public:
     std::vector<Column> finish();
 
     static constexpr std::size_t kSpillRatio = 20;
+    /// STR columns with at least this much text are zstd-compressed (smaller ones stay raw:
+    /// the frame overhead outweighs the gain, and raw keeps them zero-copy).
+    static constexpr std::size_t kZstdMinBytes = 4096;
 
 private:
     enum Kind : std::uint8_t { Null = 0, Bool = 1, Int = 2, Double = 4, Str = 8, Json = 16 };
