@@ -59,7 +59,8 @@ void GenericTable::flatten(element v, std::string& path)
     switch (v.type()) {
     case element_type::OBJECT: {
         const std::size_t base = path.size();
-        const simdjson::dom::object obj = v.get_object().value_unsafe(); // copy the handle: no dangling temporary
+        const simdjson::dom::object obj =
+            v.get_object().value_unsafe(); // copy the handle: no dangling temporary
         for (auto [k, child] : obj) {
             if (base != 0) {
                 path += '.';
@@ -140,7 +141,8 @@ void GenericTable::add_row(std::string_view src, std::string_view key, std::int6
     flatten(item, scratch_);
 }
 
-void GenericTable::add_envelope(std::string_view src, std::string_view key, std::int64_t fetched_ns, element payload)
+void GenericTable::add_envelope(std::string_view src, std::string_view key, std::int64_t fetched_ns,
+                                element payload)
 {
     if (payload.type() == element_type::OBJECT) {
         auto obj = payload.get_object().value_unsafe();
@@ -170,7 +172,8 @@ void append_py_float(std::string& out, double d)
     char buf[64];
     const double a = std::fabs(d);
     const bool fixed = a == 0 || (a >= 1e-4 && a < 1e16);
-    auto r = std::to_chars(buf, buf + sizeof buf, d, fixed ? std::chars_format::fixed : std::chars_format::scientific);
+    auto r = std::to_chars(buf, buf + sizeof buf, d,
+                           fixed ? std::chars_format::fixed : std::chars_format::scientific);
     std::string_view s(buf, static_cast<std::size_t>(r.ptr - buf));
     out += s;
     if (fixed && s.find('.') == std::string_view::npos) {
@@ -188,12 +191,23 @@ bool is_standard(std::string_view name)
 void GenericTable::append_json(std::string& out, const Col& c, const Cell& cell)
 {
     switch (cell.kind) {
-    case Str: append_json_string(out, std::string_view(c.arena).substr(cell.v, cell.len)); break; // lists too
-    case Json: out += std::string_view(c.arena).substr(cell.v, cell.len); break; // integers beyond i64
-    case Bool: out += cell.v ? "true" : "false"; break;
-    case Int: out += std::to_string(static_cast<std::int64_t>(cell.v)); break;
-    case Double: append_py_float(out, std::bit_cast<double>(cell.v)); break;
-    default: out += "null";
+    case Str:
+        append_json_string(out, std::string_view(c.arena).substr(cell.v, cell.len));
+        break; // lists too
+    case Json:
+        out += std::string_view(c.arena).substr(cell.v, cell.len);
+        break; // integers beyond i64
+    case Bool:
+        out += cell.v ? "true" : "false";
+        break;
+    case Int:
+        out += std::to_string(static_cast<std::int64_t>(cell.v));
+        break;
+    case Double:
+        append_py_float(out, std::bit_cast<double>(cell.v));
+        break;
+    default:
+        out += "null";
     }
 }
 
@@ -273,17 +287,26 @@ std::vector<Column> GenericTable::finish()
             std::string tmp;
             for (const Cell& cell : c.cells) {
                 switch (cell.kind) {
-                case Null: b.push_null(); break;
+                case Null:
+                    b.push_null();
+                    break;
                 case Str:
-                case Json: b.push(str_of(cell)); break;
-                case Bool: b.push(cell.v ? "true" : "false"); break;
-                case Int: b.push(std::to_string(static_cast<std::int64_t>(cell.v))); break;
+                case Json:
+                    b.push(str_of(cell));
+                    break;
+                case Bool:
+                    b.push(cell.v ? "true" : "false");
+                    break;
+                case Int:
+                    b.push(std::to_string(static_cast<std::int64_t>(cell.v)));
+                    break;
                 case Double:
                     tmp.clear();
                     append_py_float(tmp, std::bit_cast<double>(cell.v));
                     b.push(tmp);
                     break;
-                default: b.push_null();
+                default:
+                    b.push_null();
                 }
             }
             out.push_back(b.finish(c.name));
@@ -462,7 +485,8 @@ bool GhArchiveTable::parse_event(object ev, Row& r)
             if (t == json_type::string) { // GH ids are numeric strings
                 std::string_view s;
                 std::int64_t i = 0;
-                if (v.get_string().get(s) || std::from_chars(s.data(), s.data() + s.size(), i).ec != std::errc{}) {
+                if (v.get_string().get(s) ||
+                    std::from_chars(s.data(), s.data() + s.size(), i).ec != std::errc{}) {
                     return false;
                 }
                 r.id = i;
@@ -512,7 +536,8 @@ bool GhArchiveTable::parse_event(object ev, Row& r)
                 return false;
             }
             // raw_json of an object may carry trailing whitespace; trim it.
-            while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\n' || raw.back() == '\r' || raw.back() == '\t')) {
+            while (!raw.empty() &&
+                   (raw.back() == ' ' || raw.back() == '\n' || raw.back() == '\r' || raw.back() == '\t')) {
                 raw.remove_suffix(1);
             }
             r.payload = raw;

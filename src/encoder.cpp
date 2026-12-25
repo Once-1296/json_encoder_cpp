@@ -26,7 +26,8 @@ namespace json_encoder_cpp {
 
 // ==== Deduper ======================================================================
 
-struct Deduper::Impl {
+struct Deduper::Impl
+{
     std::unordered_set<std::uint64_t> set;
     std::vector<std::uint64_t> ring;
     std::size_t next = 0;
@@ -38,7 +39,10 @@ Deduper::Deduper(std::size_t capacity) : impl_(new Impl)
     impl_->set.reserve(capacity);
 }
 
-Deduper::~Deduper() { delete impl_; }
+Deduper::~Deduper()
+{
+    delete impl_;
+}
 
 bool Deduper::seen(std::uint64_t h)
 {
@@ -102,8 +106,8 @@ bool is_live(const fs::path& chunk)
 
 } // namespace
 
-ChunkResult encode_chunk(const fs::path& chunk, const fs::path& segments_root, std::uint64_t seq, const Options& opts,
-                         Deduper* dedupe)
+ChunkResult encode_chunk(const fs::path& chunk, const fs::path& segments_root, std::uint64_t seq,
+                         const Options& opts, Deduper* dedupe)
 {
     ChunkResult res;
     const ChunkBuffer buf = load_chunk(chunk);
@@ -190,7 +194,8 @@ ChunkResult encode_chunk(const fs::path& chunk, const fs::path& segments_root, s
 
 // ==== retention / discovery ==========================================================
 
-std::uint64_t enforce_retention(const fs::path& segments_root, const std::string& source, std::uint64_t budget_bytes)
+std::uint64_t enforce_retention(const fs::path& segments_root, const std::string& source,
+                                std::uint64_t budget_bytes)
 {
     const fs::path dir = segments_root / source;
     std::error_code ec;
@@ -253,7 +258,8 @@ std::string now_iso()
     return buf;
 }
 
-class Logger {
+class Logger
+{
 public:
     // fields: pre-rendered `,"k":v` pairs
     void line(std::string_view level, std::string_view msg, const std::string& fields)
@@ -271,7 +277,8 @@ private:
     std::mutex mu_;
 };
 
-struct Field {
+struct Field
+{
     std::string& s;
     Field& str(std::string_view k, std::string_view v)
     {
@@ -281,15 +288,15 @@ struct Field {
         append_json_string(s, v);
         return *this;
     }
-    template <class N>
-    Field& num(std::string_view k, N v)
+    template <class N> Field& num(std::string_view k, N v)
     {
         s += std::format(",\"{}\":{}", k, v);
         return *this;
     }
 };
 
-struct Task {
+struct Task
+{
     fs::path chunk;
     std::uint64_t seq;
     Deduper* dedupe;
@@ -297,7 +304,8 @@ struct Task {
     std::string source;
 };
 
-struct Totals {
+struct Totals
+{
     std::atomic<std::uint64_t> chunks{0}, rows{0}, disk{0}, raw{0}, out{0}, bad{0}, dups{0}, failed{0};
 };
 
@@ -341,10 +349,12 @@ int run(const Options& opts, const std::atomic<bool>& stop)
             fs::remove(t.chunk); // consumed: its segments are fsynced and renamed into place
             std::uint64_t freed = 0;
             const auto it = opts.retention.find(t.source);
-            const std::optional<double> gb = it != opts.retention.end() ? std::optional(it->second) : opts.retention_gb;
+            const std::optional<double> gb =
+                it != opts.retention.end() ? std::optional(it->second) : opts.retention_gb;
             if (gb) {
                 std::lock_guard lk(retention_mu);
-                freed = enforce_retention(opts.segments, t.source, static_cast<std::uint64_t>(*gb * (1ull << 30)));
+                freed = enforce_retention(opts.segments, t.source,
+                                          static_cast<std::uint64_t>(*gb * (1ull << 30)));
             }
             const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
             tot.chunks++;
@@ -361,8 +371,10 @@ int run(const Options& opts, const std::atomic<bool>& stop)
                 .num("raw_bytes", r.raw_bytes)
                 .num("out_bytes", r.out_bytes)
                 .num("ms", std::format("{:.2f}", secs * 1e3))
-                .num("mb_per_s", std::format("{:.2f}", secs > 0 ? static_cast<double>(r.raw_bytes) / secs / 1e6 : 0.0))
-                .num("rows_per_s", secs > 0 ? static_cast<std::uint64_t>(static_cast<double>(r.rows) / secs) : 0)
+                .num("mb_per_s",
+                     std::format("{:.2f}", secs > 0 ? static_cast<double>(r.raw_bytes) / secs / 1e6 : 0.0))
+                .num("rows_per_s",
+                     secs > 0 ? static_cast<std::uint64_t>(static_cast<double>(r.rows) / secs) : 0)
                 .num("bad_lines", r.bad_lines)
                 .num("dup_rows", r.dup_rows)
                 .num("retention_freed", freed);
@@ -405,7 +417,10 @@ int run(const Options& opts, const std::atomic<bool>& stop)
 
     const auto t0 = std::chrono::steady_clock::now();
     std::string f;
-    Field{f}.str("staging", opts.staging.string()).str("segments", opts.segments.string()).num("threads", n_threads)
+    Field{f}
+        .str("staging", opts.staging.string())
+        .str("segments", opts.segments.string())
+        .num("threads", n_threads)
         .num("watch", opts.watch ? "true" : "false");
     log.line("INFO", "encoder started", f);
 
@@ -476,7 +491,8 @@ int run(const Options& opts, const std::atomic<bool>& stop)
         .num("dup_rows", tot.dups.load())
         .num("failed", tot.failed.load())
         .num("elapsed_s", std::format("{:.3f}", secs))
-        .num("mb_per_s", std::format("{:.2f}", secs > 0 ? static_cast<double>(tot.raw.load()) / secs / 1e6 : 0.0));
+        .num("mb_per_s",
+             std::format("{:.2f}", secs > 0 ? static_cast<double>(tot.raw.load()) / secs / 1e6 : 0.0));
     log.line("INFO", "encoder stopped", f);
     return tot.failed.load() > 0 && !opts.watch ? 2 : 0;
 }

@@ -13,13 +13,17 @@
 
 namespace json_encoder_cpp {
 
-struct ChunkBuffer {
+struct ChunkBuffer
+{
     std::unique_ptr<char[]> buf;
-    std::size_t size = 0;      // decoded JSON-lines bytes
-    std::size_t capacity = 0;  // size + SIMDJSON_PADDING (zero-filled)
+    std::size_t size = 0;     // decoded JSON-lines bytes
+    std::size_t capacity = 0; // size + SIMDJSON_PADDING (zero-filled)
     std::uint64_t disk_bytes = 0;
 
-    [[nodiscard]] const char* data() const { return buf.get(); }
+    [[nodiscard]] const char* data() const
+    {
+        return buf.get();
+    }
     /// Bytes readable from p to the end of the padded buffer (simdjson's `capacity`).
     [[nodiscard]] std::size_t capacity_from(const char* p) const
     {
@@ -31,8 +35,7 @@ struct ChunkBuffer {
 JSON_ENCODER_CPP_EXPORT ChunkBuffer load_chunk(const std::filesystem::path& path);
 
 /// Calls fn(line) for each non-empty line (trailing '\r' trimmed). Lines are views into `chunk`.
-template <class Fn>
-void for_each_line(const ChunkBuffer& chunk, Fn&& fn)
+template <class Fn> void for_each_line(const ChunkBuffer& chunk, Fn&& fn)
 {
     const char* p = chunk.data();
     const char* end = p + chunk.size;

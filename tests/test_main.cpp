@@ -14,7 +14,8 @@ using namespace json_encoder_cpp;
 
 namespace {
 
-struct TempDir {
+struct TempDir
+{
     fs::path path;
     TempDir()
     {
@@ -22,7 +23,10 @@ struct TempDir {
                                             std::to_string(reinterpret_cast<std::uintptr_t>(this)));
         fs::create_directories(path);
     }
-    ~TempDir() { fs::remove_all(path); }
+    ~TempDir()
+    {
+        fs::remove_all(path);
+    }
 };
 
 void write_file(const fs::path& p, const std::string& s)
@@ -46,8 +50,7 @@ std::string read_file(const fs::path& p)
     return {std::istreambuf_iterator<char>(in), {}};
 }
 
-template <class T>
-T at(const std::string& s, std::size_t off)
+template <class T> T at(const std::string& s, std::size_t off)
 {
     T v;
     std::memcpy(&v, s.data() + off, sizeof v);
@@ -55,7 +58,8 @@ T at(const std::string& s, std::size_t off)
 }
 
 // Minimal header + directory reader for assertions (the real reader is Python's binfile.py).
-struct SegInfo {
+struct SegInfo
+{
     std::uint64_t rows;
     std::int64_t min_ts, max_ts;
     std::vector<std::pair<std::string, int>> cols; // name, dtype
@@ -187,10 +191,12 @@ TEST_CASE("generic profile flattens like pyencoder")
 {
     TempDir t;
     const fs::path chunk = t.path / "staging" / "usgs" / "0001-1.jsonl";
-    write_file(chunk, R"({"src":"usgs","key":"1","fetched_at_ns":5,"payload":{"type":"FeatureCollection","features":[)"
-                      R"({"id":"a","properties":{"mag":1,"place":"X","alert":null},"geometry":{"coordinates":[-120.5,35.0,5.0]}},)"
-                      R"({"id":"b","properties":{"mag":2.5,"place":"X","alert":null},"geometry":{"coordinates":[1.0,2.0,3.0]}}]}})"
-                      "\n");
+    write_file(
+        chunk,
+        R"({"src":"usgs","key":"1","fetched_at_ns":5,"payload":{"type":"FeatureCollection","features":[)"
+        R"({"id":"a","properties":{"mag":1,"place":"X","alert":null},"geometry":{"coordinates":[-120.5,35.0,5.0]}},)"
+        R"({"id":"b","properties":{"mag":2.5,"place":"X","alert":null},"geometry":{"coordinates":[1.0,2.0,3.0]}}]}})"
+        "\n");
     const ChunkResult r = encode_chunk(chunk, t.path / "seg", 0, Options{}, nullptr);
     CHECK(r.profile == "generic");
     CHECK(r.rows == 2);
@@ -212,8 +218,9 @@ TEST_CASE("generic profile spills columns in < 5% of rows into _extra")
     const fs::path chunk = t.path / "staging" / "js" / "0001-live.jsonl";
     std::string lines;
     for (int i = 0; i < 40; ++i) { // "reply" appears in 1 of 40 rows (2.5%), "kind" in all
-        lines += std::format(R"({{"src":"js","key":"{}","fetched_at_ns":{},"payload":{{"kind":"commit","n":{}{}}}}})", i,
-                             i + 1, i, i == 7 ? R"(,"reply":{"uri":"at://x","depth":2})" : "");
+        lines += std::format(
+            R"({{"src":"js","key":"{}","fetched_at_ns":{},"payload":{{"kind":"commit","n":{}{}}}}})", i,
+            i + 1, i, i == 7 ? R"(,"reply":{"uri":"at://x","depth":2})" : "");
         lines += '\n';
     }
     write_file(chunk, lines);
@@ -233,10 +240,13 @@ TEST_CASE("live chunks drop byte-identical replays, never distinct events")
 {
     TempDir t;
     // One Jetstream commit -> several records sharing (did, time_us): all distinct events.
-    const std::string post = R"({"src":"js","key":"100","fetched_at_ns":1,"payload":{"did":"d1","time_us":100,"commit":{"collection":"app.bsky.feed.post","rkey":"k"}}})";
-    const std::string gate = R"({"src":"js","key":"100","fetched_at_ns":1,"payload":{"did":"d1","time_us":100,"commit":{"collection":"app.bsky.feed.threadgate","rkey":"k"}}})";
+    const std::string post =
+        R"({"src":"js","key":"100","fetched_at_ns":1,"payload":{"did":"d1","time_us":100,"commit":{"collection":"app.bsky.feed.post","rkey":"k"}}})";
+    const std::string gate =
+        R"({"src":"js","key":"100","fetched_at_ns":1,"payload":{"did":"d1","time_us":100,"commit":{"collection":"app.bsky.feed.threadgate","rkey":"k"}}})";
     // The same post re-delivered after a reconnect: different fetched_at_ns, same payload bytes.
-    const std::string replay = R"({"src":"js","key":"100","fetched_at_ns":9,"payload":{"did":"d1","time_us":100,"commit":{"collection":"app.bsky.feed.post","rkey":"k"}}})";
+    const std::string replay =
+        R"({"src":"js","key":"100","fetched_at_ns":9,"payload":{"did":"d1","time_us":100,"commit":{"collection":"app.bsky.feed.post","rkey":"k"}}})";
     write_file(t.path / "staging" / "js" / "0001-live.jsonl", post + "\n" + gate + "\n");
     write_file(t.path / "staging" / "js" / "0002-live.jsonl", replay + "\n");
     Deduper d;

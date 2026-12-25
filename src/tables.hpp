@@ -21,7 +21,8 @@
 
 namespace json_encoder_cpp {
 
-struct TsRange {
+struct TsRange
+{
     std::int64_t min = std::numeric_limits<std::int64_t>::max();
     std::int64_t max = std::numeric_limits<std::int64_t>::min();
     void add(std::int64_t t)
@@ -29,11 +30,18 @@ struct TsRange {
         min = t < min ? t : min;
         max = t > max ? t : max;
     }
-    [[nodiscard]] std::int64_t lo() const { return min == std::numeric_limits<std::int64_t>::max() ? 0 : min; }
-    [[nodiscard]] std::int64_t hi() const { return max == std::numeric_limits<std::int64_t>::min() ? 0 : max; }
+    [[nodiscard]] std::int64_t lo() const
+    {
+        return min == std::numeric_limits<std::int64_t>::max() ? 0 : min;
+    }
+    [[nodiscard]] std::int64_t hi() const
+    {
+        return max == std::numeric_limits<std::int64_t>::min() ? 0 : max;
+    }
 };
 
-class GenericTable {
+class GenericTable
+{
 public:
     /// zstd level for the `_extra` blob (0 = raw).
     explicit GenericTable(int zstd_level = 0) : zstd_level_(zstd_level) {}
@@ -41,8 +49,14 @@ public:
     /// Adds the row(s) for one envelope: one per GeoJSON feature, otherwise one.
     void add_envelope(std::string_view src, std::string_view key, std::int64_t fetched_ns,
                       simdjson::dom::element payload);
-    [[nodiscard]] std::size_t rows() const { return rows_; }
-    [[nodiscard]] const TsRange& ts() const { return ts_; }
+    [[nodiscard]] std::size_t rows() const
+    {
+        return rows_;
+    }
+    [[nodiscard]] const TsRange& ts() const
+    {
+        return ts_;
+    }
     /// Infers each column's dtype, emits Columns, and resets for the next segment.
     /// Columns present in < 1/kSpillRatio of rows are folded into one `_extra` column.
     std::vector<Column> finish();
@@ -51,25 +65,32 @@ public:
 
 private:
     enum Kind : std::uint8_t { Null = 0, Bool = 1, Int = 2, Double = 4, Str = 8, Json = 16 };
-    struct Cell {
+    struct Cell
+    {
         std::uint8_t kind = Null;
         std::uint32_t len = 0;
         std::uint64_t v = 0; // int64 bits, double bits, bool, or arena offset
     };
-    struct Col {
+    struct Col
+    {
         std::string name;
         std::vector<Cell> cells;
         std::string arena;
     };
-    struct Hash {
+    struct Hash
+    {
         using is_transparent = void;
-        std::size_t operator()(std::string_view s) const noexcept { return std::hash<std::string_view>{}(s); }
+        std::size_t operator()(std::string_view s) const noexcept
+        {
+            return std::hash<std::string_view>{}(s);
+        }
     };
 
     Cell& slot(std::string_view name);
     void put_str(std::string_view name, std::string_view s, Kind kind = Str);
     void flatten(simdjson::dom::element v, std::string& path);
-    void add_row(std::string_view src, std::string_view key, std::int64_t fetched_ns, simdjson::dom::element item);
+    void add_row(std::string_view src, std::string_view key, std::int64_t fetched_ns,
+                 simdjson::dom::element item);
     /// Appends one cell as JSON text, spelled like Python's json.dumps.
     static void append_json(std::string& out, const Col& c, const Cell& cell);
 
@@ -81,7 +102,8 @@ private:
     int zstd_level_ = 0;
 };
 
-class GhArchiveTable {
+class GhArchiveTable
+{
 public:
     explicit GhArchiveTable(int zstd_level) : payload_(zstd_level) {}
 
@@ -90,16 +112,26 @@ public:
     /// line.data(), which must be >= line.size() + SIMDJSON_PADDING.
     bool add_line(std::string_view line, std::size_t capacity);
 
-    [[nodiscard]] std::size_t rows() const { return id_.size(); }
-    [[nodiscard]] std::size_t payload_bytes() const { return payload_.bytes(); }
-    [[nodiscard]] const TsRange& ts() const { return ts_; }
+    [[nodiscard]] std::size_t rows() const
+    {
+        return id_.size();
+    }
+    [[nodiscard]] std::size_t payload_bytes() const
+    {
+        return payload_.bytes();
+    }
+    [[nodiscard]] const TsRange& ts() const
+    {
+        return ts_;
+    }
     std::vector<Column> finish();
 
     /// True if `payload` (an envelope's payload) looks like a GH Archive event.
     static bool looks_like_event(simdjson::dom::element payload);
 
 private:
-    struct Row {
+    struct Row
+    {
         std::string src, key, type, actor_login, repo_name, org_login, action, ref, ref_type;
         std::int64_t fetched = 0;
         std::optional<std::int64_t> id, created, actor_id, repo_id, org_id, size, number;

@@ -21,7 +21,8 @@ constexpr std::size_t kDescSize = 96;
 constexpr std::size_t kAlign = 8;
 
 #pragma pack(push, 1)
-struct FileHeader {
+struct FileHeader
+{
     char magic[8];
     std::uint16_t version;
     std::uint16_t flags;
@@ -33,7 +34,8 @@ struct FileHeader {
     std::uint8_t reserved[16];
 };
 
-struct ColumnDesc {
+struct ColumnDesc
+{
     char name[40];
     std::uint8_t dtype;
     std::uint8_t encoding;
@@ -160,7 +162,10 @@ ZstdStream::ZstdStream(int level) : cctx_(ZSTD_createCCtx()), level_(level)
     pending_.reserve(1 << 20);
 }
 
-ZstdStream::~ZstdStream() { ZSTD_freeCCtx(static_cast<ZSTD_CCtx*>(cctx_)); }
+ZstdStream::~ZstdStream()
+{
+    ZSTD_freeCCtx(static_cast<ZSTD_CCtx*>(cctx_));
+}
 
 void ZstdStream::write(std::string_view s)
 {
@@ -178,7 +183,8 @@ void ZstdStream::feed(int directive)
         const std::size_t old = out_.size();
         out_.resize(old + ZSTD_CStreamOutSize());
         ZSTD_outBuffer out{out_.data() + old, out_.size() - old, 0};
-        const std::size_t left = ZSTD_compressStream2(cctx, &out, &in, static_cast<ZSTD_EndDirective>(directive));
+        const std::size_t left =
+            ZSTD_compressStream2(cctx, &out, &in, static_cast<ZSTD_EndDirective>(directive));
         if (ZSTD_isError(left)) {
             throw std::runtime_error(std::string("zstd: ") + ZSTD_getErrorName(left));
         }

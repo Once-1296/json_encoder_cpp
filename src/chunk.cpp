@@ -38,9 +38,13 @@ ChunkBuffer alloc(std::size_t size)
     return c;
 }
 
-struct Decompressor {
+struct Decompressor
+{
     libdeflate_decompressor* d = libdeflate_alloc_decompressor();
-    ~Decompressor() { libdeflate_free_decompressor(d); }
+    ~Decompressor()
+    {
+        libdeflate_free_decompressor(d);
+    }
     Decompressor() = default;
     Decompressor(const Decompressor&) = delete;
     Decompressor& operator=(const Decompressor&) = delete;
@@ -77,8 +81,8 @@ ChunkBuffer load_chunk(const std::filesystem::path& path)
         libdeflate_result r = LIBDEFLATE_SUCCESS;
         while (in_pos < raw.size()) {
             std::size_t in_used = 0, out_used = 0;
-            r = libdeflate_gzip_decompress_ex(dec.d, raw.data() + in_pos, raw.size() - in_pos, c.buf.get() + out_pos,
-                                              cap - out_pos, &in_used, &out_used);
+            r = libdeflate_gzip_decompress_ex(dec.d, raw.data() + in_pos, raw.size() - in_pos,
+                                              c.buf.get() + out_pos, cap - out_pos, &in_used, &out_used);
             if (r != LIBDEFLATE_SUCCESS) {
                 break;
             }
@@ -92,7 +96,8 @@ ChunkBuffer load_chunk(const std::filesystem::path& path)
         if (r != LIBDEFLATE_SUCCESS) {
             throw std::runtime_error("corrupt gzip: " + path.string());
         }
-        // The allocation extends >= SIMDJSON_PADDING past out_pos, which is all simdjson needs (readable bytes).
+        // The allocation extends >= SIMDJSON_PADDING past out_pos, which is all simdjson needs (readable
+        // bytes).
         c.size = out_pos;
         c.disk_bytes = raw.size();
         return c;
