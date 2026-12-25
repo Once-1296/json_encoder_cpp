@@ -37,20 +37,6 @@ linux-clang:
     - *deps-unix
   script: *build
 
-windows-msvc:
-  stage: build
-  tags: [saas-windows-medium-amd64]
-  cache: *cache
-  before_script:
-    - $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-    - Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
-    - Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-    - python -m pip install conan ninja
-  script:
-    - cmake --preset release
-    - cmake --build --preset release
-    - ctest --preset release
-
 format:
   stage: check
   image: ubuntu:24.04

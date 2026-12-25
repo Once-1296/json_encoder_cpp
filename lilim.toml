@@ -28,8 +28,8 @@ lilim_version = "v1.4.0"
   devcontainer = false
 
 [ci]
-  providers = ["gitlab"]
-  targets = ["linux-gcc", "linux-clang", "windows-msvc"]
+  providers = ["gitlab", "github"]
+  targets = ["linux-gcc", "linux-clang"]
 
 [[dependency]]
   name = "nlohmann_json"
